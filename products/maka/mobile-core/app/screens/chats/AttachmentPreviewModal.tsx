@@ -28,6 +28,7 @@ import {
   platform,
   reduceMotion,
   Scroll,
+  type ScrollRef,
   signal,
   type Signal,
   Text,
@@ -260,11 +261,16 @@ function PreviewBody(
     }
   };
   const size = signal({ width: 0, height: 0 });
+  const focused = signal(false);
+  const toolbarVisibility = () => (focused() && image() && url() ? 'hidden' : 'visible');
+  let zoomView: ScrollRef;
+  let pendingTap: ReturnType<typeof setTimeout> | undefined;
   const pageWidth = computed(() => size().width);
   effect(() => {
     pageWidth();
     url();
     zoomed.set(false);
+    cleanup(() => clearTimeout(pendingTap));
   });
   const content = () => (
     <If
@@ -402,6 +408,7 @@ function PreviewBody(
             >
               <Scroll
                 testID="chat-image-preview-zoom"
+                ref={(view) => (zoomView = view)}
                 minimumZoomScale={1}
                 maximumZoomScale={4}
                 onScroll={({ zoomScale }) => zoomed.set(zoomScale > 1.01)}
@@ -412,6 +419,19 @@ function PreviewBody(
               >
                 <PreviewImage
                   testID="chat-image-preview"
+                  onPress={({ clickCount, position }) => {
+                    clearTimeout(pendingTap);
+                    if (clickCount === 1) {
+                      pendingTap = setTimeout(() => focused.set(!focused()), 280);
+                    } else if (clickCount === 2) {
+                      zoomView.zoomTo({
+                        scale: zoomed() ? 1 : 2.5,
+                        x: position.x,
+                        y: position.y,
+                        animated: !reduceMotion(),
+                      });
+                    }
+                  }}
                   sharedElement={zoomSource(props.preview)}
                   src={file()}
                   accessibilityLabel={info()?.name}
@@ -450,7 +470,15 @@ function PreviewBody(
         gap: 8,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
+      <View
+        style={{
+          visibility: toolbarVisibility(),
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: 12,
+          gap: 8,
+        }}
+      >
         <View
           style={{
             ...previewGlass(),
@@ -537,7 +565,15 @@ function PreviewBody(
         </If>
       </View>
       <If when={url() || gallery()}>
-        <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 8 }}>
+        <View
+          style={{
+            visibility: toolbarVisibility(),
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 12,
+            paddingBottom: 8,
+          }}
+        >
           <If when={shareFailed()}>
             <Text style={{ ...type.footnote, color: token('image-viewer-destructive') }}>
               {tr('Could not share attachment')}
