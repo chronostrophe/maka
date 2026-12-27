@@ -118,6 +118,7 @@ impl AutomationTools {
             bot::SEND_USER,
             bot::DISMISS_CHOICE,
             "Desktop",
+            "Bakadive",
             "Browser",
             "CreateGoal",
             image_generation::NAME,

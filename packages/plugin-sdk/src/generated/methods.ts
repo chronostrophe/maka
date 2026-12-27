@@ -9789,6 +9789,16 @@ export interface ServiceMethods {
     };
   };
   workspaceComputer: {
+    bakadive: {
+      mode: 'mutation';
+      input: {
+        /**
+         * The user's whole request, unchanged.
+         */
+        goal: string;
+      };
+      output: Runtime.ComputerReply;
+    };
     browser: {
       mode: 'mutation';
       input: Runtime.BrowserRequest;
